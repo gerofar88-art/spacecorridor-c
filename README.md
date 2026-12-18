@@ -6,29 +6,45 @@ Projet de synthèse de L1 Informatique (Université de Lorraine, 2025), dévelop
 
 ## Fonctionnalités
 
-- Déplacement du vaisseau vers la gauche et la droite avec les flèches.
-- Contrôle de la vitesse du jeu avec les flèches haut et bas.
-- Météorites en mouvement vertical et horizontal avec rebond sur les bords.
-- Score et chronomètre affichés en temps réel.
-- Effet de fondu (*fade out*) à la fin de la partie.
-- Message de fin personnalisé selon la victoire ou la défaite.
-- Documentation technique générée avec Doxygen.
+- Menu de démarrage, pause, rejouer et écran de fin (victoire / défaite).
+- Score et chronomètre affichés en temps réel ; score calculé à partir de la distance parcourue (indépendant de la fréquence d'images).
+- Contrôle de la vitesse borné entre `MIN_SPEED` et `MAX_SPEED`.
+- Météorites en mouvement vertical et horizontal avec rebond sur les bords et recyclage en haut de l'écran.
+- Meilleur score sauvegardé automatiquement entre les parties.
+- Effets sonores générés par le programme (aucun fichier audio requis) ; le jeu fonctionne aussi sans périphérique audio.
+- Fenêtre redimensionnable et mode plein écran (`F11`).
+- Documentation Doxygen dans les commentaires des sources.
+
+## Commandes
+
+| Touche | Action |
+|---|---|
+| `Entrée` / `Espace` | Commencer / rejouer |
+| `←` / `→` | Déplacer le vaisseau (maintien possible) |
+| `↑` / `↓` | Augmenter / diminuer la vitesse |
+| `P` | Pause / reprendre |
+| `R` | Recommencer la partie |
+| `F11` | Basculer en plein écran |
+| `Échap` | Quitter |
 
 ## Structure
 
 ```
-include/          # En-têtes (world.h, graphics.h, constants.h, wrappers SDL)
+include/            # En-têtes (world.h, graphics.h, constants.h, sound.h, surcouches SDL)
 src/
-├── main.c        # Point d'entrée et boucle principale
-├── world.c       # Logique du jeu : déplacements, collisions, score
-├── graphics.c    # Affichage : sprites, fond, score, textes
-├── sdl2-light.c  # Couche légère autour de SDL2
-└── sdl2-ttf-light.c # Gestion des polices avec SDL2_ttf
-ressources/       # Images et police
-Makefile          # Compilation Linux / WSL
+├── main.c          # Point d'entrée, machine à états, boucle à pas fixe
+├── world.c         # Logique : déplacements, collisions, score, vitesse
+├── graphics.c      # Affichage : scène, HUD, menu, pause, écran de fin
+├── sound.c         # Génération des effets sonores (SDL audio)
+├── sdl2-light.c    # Couche légère autour de SDL2
+└── sdl2-ttf-light.c # Gestion des textes avec SDL2_ttf
+tests/
+└── test_world.c    # Tests unitaires de la logique (sans SDL)
+ressources/         # Images et police
+Makefile
 ```
 
-## Compiler et lancer
+## Compiler, tester et lancer
 
 Prérequis : `gcc`, `make`, bibliothèques de développement **SDL2** et **SDL2_ttf** (`sdl2-config` disponible).
 
@@ -37,10 +53,13 @@ Sous Linux ou WSL :
 ```bash
 sudo apt install build-essential libsdl2-dev libsdl2-ttf-dev
 make
+make test
 ./spacecorridor
 ```
 
 Lancer le jeu depuis la racine du projet pour que le dossier `ressources/` soit trouvé.
+
+Le meilleur score est enregistré dans le dossier de préférences de l'utilisateur (`SDL_GetPrefPath`, sous-dossier `SpaceCorridor/highscore.txt`).
 
 ## Auteur
 

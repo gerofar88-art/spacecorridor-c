@@ -7,7 +7,11 @@
 #define METEORITE_SIZE 32
 #define FINISH_LINE_HEIGHT 10
 #define MOVING_STEP 10
-#define INITIAL_SPEED 2
-#define NB_WALLS 32
+#define INITIAL_SPEED 3
+#define MIN_SPEED 1
+#define MAX_SPEED 8
+#define SHIP_SPEED 280.0
+#define SIM_STEP 0.01
+#define NB_WALLS 40
 
 #endif

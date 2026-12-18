@@ -1,24 +1,18 @@
 /**
  * \file world.c
- * \brief Gère la logique du monde du jeu Space Runner.
+ * \brief Gère la logique du monde du jeu SpaceCorridor.
  */
 
 #include "world.h"
+#include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <SDL.h>
 
 void init_sprite(sprite_t *sprite, int x, int y, int w, int h) {
     sprite->x = x;
     sprite->y = y;
     sprite->w = w;
     sprite->h = h;
-}
-
-void print_sprite(sprite_t *sprite) {
-    printf("Sprite Info:\n");
-    printf("Position: (%d, %d)\n", sprite->x, sprite->y);
-    printf("Dimensions: largeur = %d, hauteur = %d\n", sprite->w, sprite->h);
 }
 
 void check_left_limit(sprite_t *ship) {
@@ -33,25 +27,12 @@ void check_right_limit(sprite_t *ship) {
     }
 }
 
-int sprites_collide(sprite_t *sp1, sprite_t *sp2) {
-    if (abs(sp1->x - sp2->x) <= (sp1->w / 2 + sp2->w / 2) &&
-        abs(sp1->y - sp2->y) <= (sp1->h / 2 + sp2->h / 2)) {
-        return 1;
-    }
-    return 0;
+int sprites_collide(const sprite_t *sp1, const sprite_t *sp2) {
+    return abs(sp1->x - sp2->x) <= (sp1->w / 2 + sp2->w / 2) &&
+           abs(sp1->y - sp2->y) <= (sp1->h / 2 + sp2->h / 2);
 }
 
-void handle_sprites_collision(sprite_t *sp1, sprite_t *sp2, world_t *world) {
-    if (sprites_collide(sp1, sp2)) {
-        if (sp2 == &world->finish_line) {
-            world->gameover = 1;
-        } else {
-            world->gameover = 1;
-        }
-    }
-}
-
-void init_walls(world_t *world) {
+static void init_walls(world_t *world) {
     const int COLS = 6;
     const int ROWS = 5;
     const int SPACING_X = 45;
@@ -59,40 +40,44 @@ void init_walls(world_t *world) {
     const int START_X = 25;
     const int START_Y = -200;
     int meteorite_count = 0;
+
     for (int group = 0; group < 2; group++) {
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                if (col == 2 || col == 3) continue;
-                if (meteorite_count < NB_WALLS) {
-                    int x = START_X + (col * SPACING_X);
-                    int y = START_Y - (group * (ROWS * SPACING_Y + 100)) - (row * SPACING_Y);
-                    init_sprite(&world->walls[meteorite_count], x, y, METEORITE_SIZE, METEORITE_SIZE);
-                    if (rand() % 4 == 0) {
-                        world->vx[meteorite_count] = (rand() % 2 == 0) ? 1 : -1;
-                    } else {
-                        world->vx[meteorite_count] = 0;
-                    }
-                    meteorite_count++;
+                if (col == 2 || col == 3) {
+                    continue;
                 }
+                if (meteorite_count >= NB_WALLS) {
+                    break;
+                }
+                int x = START_X + (col * SPACING_X);
+                int y = START_Y - (group * (ROWS * SPACING_Y + 100)) - (row * SPACING_Y);
+                init_sprite(&world->walls[meteorite_count], x, y, METEORITE_SIZE, METEORITE_SIZE);
+                if (rand() % 4 == 0) {
+                    world->vx[meteorite_count] = (rand() % 2 == 0) ? 1 : -1;
+                } else {
+                    world->vx[meteorite_count] = 0;
+                }
+                meteorite_count++;
             }
         }
     }
 }
 
-void update_walls(world_t *world) {
-    static int frame = 0;
-    frame++;
+static void update_walls(world_t *world, int pixels) {
+    world->frame++;
     for (int i = 0; i < NB_WALLS; i++) {
-        world->walls[i].y += world->vy;
-        if (frame % 2 == 0) {
+        world->walls[i].y += pixels;
+        if (world->frame % 2 == 0) {
             world->walls[i].x += world->vx[i];
         }
 
-        if (world->walls[i].x - world->walls[i].w/2 < 0 || world->walls[i].x + world->walls[i].w/2 > SCREEN_WIDTH) {
+        if (world->walls[i].x - world->walls[i].w / 2 < 0 ||
+            world->walls[i].x + world->walls[i].w / 2 > SCREEN_WIDTH) {
             world->vx[i] = -world->vx[i];
         }
 
-        if (world->walls[i].y - world->walls[i].h/2 > SCREEN_HEIGHT) {
+        if (world->walls[i].y - world->walls[i].h / 2 > SCREEN_HEIGHT) {
             int highest_y = world->walls[0].y;
             for (int j = 1; j < NB_WALLS; j++) {
                 if (world->walls[j].y < highest_y) {
@@ -104,79 +89,80 @@ void update_walls(world_t *world) {
     }
 }
 
-/**
- * \brief Initialise les données du jeu.
- * \param world Pointeur vers la structure du monde.
- */
 void init_data(world_t *world) {
-    world->gameover = 0;
-    world->vy = INITIAL_SPEED + 1;
-    world->score = 0; 
-    world->time = 0;
-    init_sprite(&world->ship, SCREEN_WIDTH/2, SCREEN_HEIGHT - SHIP_SIZE, SHIP_SIZE, SHIP_SIZE);
-    init_sprite(&world->finish_line, SCREEN_WIDTH/2, -4 * SCREEN_HEIGHT, SCREEN_WIDTH, FINISH_LINE_HEIGHT);
+    world->state = GAME_RUNNING;
+    world->vy = INITIAL_SPEED;
+    world->score = 0;
+    world->elapsed_ms = 0;
+    world->frame = 0;
+    world->distance = 0.0;
+    world->ship_accum = 0.0;
+    init_sprite(&world->ship, SCREEN_WIDTH / 2, SCREEN_HEIGHT - SHIP_SIZE, SHIP_SIZE, SHIP_SIZE);
+    init_sprite(&world->finish_line, SCREEN_WIDTH / 2, -4 * SCREEN_HEIGHT, SCREEN_WIDTH, FINISH_LINE_HEIGHT);
     init_walls(world);
 }
 
-void clean_data(world_t *world) {
+int is_game_over(const world_t *world) {
+    return world->state != GAME_RUNNING;
 }
 
-int is_game_over(world_t *world) {
-    return world->gameover;
-}
+void update_data(world_t *world, double dt) {
+    if (world->state != GAME_RUNNING) {
+        return;
+    }
 
-void update_data(world_t *world) {
-    static Uint32 last_time = 0;
-    Uint32 now = SDL_GetTicks();
+    int pixels = (int)llround(world->vy * 100.0 * dt);
+    if (pixels < 0) {
+        pixels = 0;
+    }
 
-    world->finish_line.y += world->vy;
+    world->elapsed_ms += (unsigned int)llround(dt * 1000.0);
+    world->distance += pixels;
+    world->score = (int)(world->distance / 2.0);
+
+    world->finish_line.y += pixels;
     if (world->finish_line.y - world->finish_line.h / 2 > SCREEN_HEIGHT) {
         world->finish_line.y = -world->finish_line.h / 2;
     }
-    update_walls(world);
+
+    update_walls(world, pixels);
     check_left_limit(&world->ship);
     check_right_limit(&world->ship);
+
     for (int i = 0; i < NB_WALLS; i++) {
-        handle_sprites_collision(&world->ship, &world->walls[i], world);
+        if (sprites_collide(&world->ship, &world->walls[i])) {
+            world->state = GAME_LOST;
+            return;
+        }
     }
-    handle_sprites_collision(&world->ship, &world->finish_line, world);
 
-    world->score++; 
-
-    //  100 ms
-    if (now > last_time + 100) {
-        world->time++;
-        last_time = now;
+    if (sprites_collide(&world->ship, &world->finish_line)) {
+        world->state = GAME_WON;
     }
 }
 
-void handle_events(SDL_Event *event, world_t *world) {
-    while (SDL_PollEvent(event)) {
-        if (event->type == SDL_QUIT) {
-            world->gameover = 1;
-        }
-        if (event->type == SDL_KEYDOWN) {
-            if (event->key.keysym.sym == SDLK_LEFT) {
-                printf("déplacement vers la gauche\n");
-                world->ship.x -= MOVING_STEP;
-                check_left_limit(&world->ship);
-            }
-            if (event->key.keysym.sym == SDLK_RIGHT) {
-                printf("déplacement vers la droite\n");
-                world->ship.x += MOVING_STEP;
-                check_right_limit(&world->ship);
-            }
-            if (event->key.keysym.sym == SDLK_UP) {
-                world->vy += 1;
-            }
-            if (event->key.keysym.sym == SDLK_DOWN) {
-                if (world->vy > 1) {
-                    world->vy -= 1;
-                }
-            }
-            if (event->key.keysym.sym == SDLK_ESCAPE) {
-                world->gameover = 1;
-            }
-        }
+void move_ship_input(world_t *world, int direction, double dt) {
+    if (world->state != GAME_RUNNING || direction == 0) {
+        world->ship_accum = 0.0;
+        return;
+    }
+
+    world->ship_accum += direction * SHIP_SPEED * dt;
+    int dx = (int)world->ship_accum;
+    if (dx != 0) {
+        world->ship.x += dx;
+        world->ship_accum -= dx;
+        check_left_limit(&world->ship);
+        check_right_limit(&world->ship);
+    }
+}
+
+void world_change_speed(world_t *world, int delta) {
+    world->vy += delta;
+    if (world->vy < MIN_SPEED) {
+        world->vy = MIN_SPEED;
+    }
+    if (world->vy > MAX_SPEED) {
+        world->vy = MAX_SPEED;
     }
 }

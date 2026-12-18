@@ -1,8 +1,11 @@
 # Build
 src/*.o
+src/*.d
 *.o
 spacecorridor
 spacecorridor.exe
+tests/test_world
+tests/test_world.exe
 html/
 latex/
 
