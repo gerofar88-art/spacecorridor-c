@@ -1,0 +1,15 @@
+# Build
+src/*.o
+*.o
+spacecorridor
+spacecorridor.exe
+html/
+latex/
+
+# IDE
+.idea/
+.vscode/
+
+# Système
+.DS_Store
+Thumbs.db

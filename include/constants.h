@@ -1,0 +1,13 @@
+#ifndef CONSTANTS_H
+#define CONSTANTS_H
+
+#define SCREEN_WIDTH 300
+#define SCREEN_HEIGHT 480
+#define SHIP_SIZE 32
+#define METEORITE_SIZE 32
+#define FINISH_LINE_HEIGHT 10
+#define MOVING_STEP 10
+#define INITIAL_SPEED 2
+#define NB_WALLS 32
+
+#endif
